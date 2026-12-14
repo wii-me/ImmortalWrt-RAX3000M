@@ -4,6 +4,37 @@
 
 ---
 
+## 2026-12-14 — `25.12-20261214_2209-r0-419ca3e`（`mt_wifi` 驱动安全加固专题更新）
+
+- **Release Tag**：`25.12-20261214_2209-r0-419ca3e`
+- **构建产物**：`immortalwrt-25.12-cmcc_rax3000m-20261214_2209-sysupgrade.itb`
+- **镜像体积**：`43.25 MiB`（`45,351,186` 字节）
+- **SHA256**：`980c58a302c9b723b32e9d4a4a579e7043a9f43c64a0495593f46bfde6ef416c`
+- **上游基准**：`chasey-dev/immortalwrt-mt798x-rebase` `25.12` @ `419ca3e`（较上一版 `974dbf4` 新增 27 个提交）
+- **CI 构建**：Workflow Run `#49292107782`（4 核公开构建机耗时 `1h8m23s`）
+
+### 为什么值得更新
+本次上游新增的 27 个提交全部针对 CMCC RAX3000M 直接使用的闭源/半开源无线驱动 `mt_wifi`（`patches-7673`）。无线驱动直接暴露在空口报文处理链路中，这批补丁集中修复了可预测随机数密钥派生、RX 分片内存生命周期、EAPOL-Key/PMF/SAE/OWE 认证状态机绕过及 WNM/GAS/FT/RRM 管理帧缓冲区越界与整数溢出等高危漏洞；此外本次构建同步将内置 `Tailscale` 升级至 `1.106.4-r1`。
+
+### 上游核心改动与安全 / 驱动亮点
+- **密钥随机数与握手认证加固**（`58cfdc1`、`8711c67`、`19afd59`、`8dc4706`、`eafa853`、`82b8e79`、`a700ba1`、`86f0c4d`、`7b96cef`、`419ca3e`）：
+  - `GenRandom()` 与大整数生成弃用基于开机时间/MAC 的弱 LFSR/全零密钥 PRF，改用内核加密级 RNG（`get_random_u8()` / `get_random_bytes()`）。
+  - 发送 EAPOL-Key M1 前校验 PMK、校验 EAPOL-Key 角色与认证请求、关联被拒时保留已有站密钥、完善 OWE/SAE 状态与空闲实例回收及 comeback token 表索引 `0` 处理。
+- **RX 分片、PMF 与空口报文隔离修复**（`eb2f108`、`71e34b7`、`edc3c93`、`36ccf43`、`10ec381`、`b011f5a`）：
+  - 修复 RX 数据分片重组（`de_fragment_data_pkt()`）在交付完成前访问已替换分片元数据及首片长度校验遗漏问题。
+  - 对齐 PMF 与 AP 动作帧分类并增加 `APMsgTypeSubst()` 长度边界检查；校验 4 地址节点代理学习、为组播帧遵循客户端隔离、未完成端口授权前推迟 IAPP 更新。
+- **管理帧与事件缓冲区边界检查**（`365ea7f`、`62a83e8`、`8ec6d67`、`57ad747`、`b4b0bfe`、`0f16b2c`、`c6be5ce`、`8e65c9c`、`b5bea88`、`e020748`）：
+  - 修复 WNM/GAS 事件构造时 16 位长度溢出导致的分配不足，以及 FT 事件、RSN 元素拷贝、BSS 索引、MBO、信道切换子元素、GAS/RRM 请求与 WNM 动作长度校验问题。
+
+### 核心组件版本
+- **Kernel**：`6.12.118`（`6.12.118~8aad948093492676013215f35e0514c9-r1`，启用原生 BTF）
+- **Wi-Fi 驱动**：`kmod-mt_wifi` `6.12.118.7.6.7.3-r1` + `mtwifi-cfg-ucode` `3-r2` + `wireless-tools` `29-r6`
+- **默认主题**：`luci-theme-proton2025` `1.4.6-r1`（保留 `luci-theme-bootstrap` 兜底）
+- **Honk**：`honk` `0.1.0_beta7-r1` + `luci-app-honk` `26.329.50963~2feceac` + `luci-lib-daeuniverse` `26.329.50963~2feceac` + `vmlinux-btf-builtin` `1-r1`
+- **Tailscale**：`tailscale` `1.106.4-r1` + `luci-app-tailscale-community` `26.341.31759~4b4ebd8`
+
+---
+
 ## 2026-12-08 — `25.12-20261208_2215-r0-974dbf4`（`mtwifi-cfg-ucode` 安全修复与快速重载）
 
 - **Release Tag**：`25.12-20261208_2215-r0-974dbf4`
